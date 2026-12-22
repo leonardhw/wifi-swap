@@ -93,7 +93,7 @@ impl App {
     fn switched(&mut self, target: String, result: Result<(), SwitchError>) {
         self.switching_to = None;
         match result {
-            // Unverified means Windows accepted it but hides the network name.
+            // Unverified means the system accepted it but hides the network name.
             Ok(()) | Err(SwitchError::Unverified(_)) => self.last_target = Some(target),
             Err(SwitchError::TimedOut) => report(format!(
                 "Could not join \"{target}\". It may be out of range or need you to sign in."
@@ -309,6 +309,8 @@ fn main() {
     let proxy = event_loop.create_proxy();
     let mut pending = Some((config, config_path));
     let mut app: Option<App> = None;
+    #[cfg(all(target_os = "macos", not(feature = "demo")))]
+    let mut _permission = None;
 
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
@@ -343,6 +345,10 @@ fn main() {
             };
             new.redraw();
             app = Some(new);
+            #[cfg(all(target_os = "macos", not(feature = "demo")))]
+            {
+                _permission = Some(wifi_swap::platform::request_permission());
+            }
             forward_events(&proxy);
         }
 

@@ -1,4 +1,4 @@
-//! Simulated Wi-Fi so the tray can be developed off Windows. Never touches a radio.
+//! Simulated Wi-Fi for working on the tray. Never touches a radio.
 
 use crate::switcher::Wifi;
 use std::sync::Mutex;
