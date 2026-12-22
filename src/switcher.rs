@@ -48,6 +48,21 @@ pub enum SwitchError {
     Unverified(String),
 }
 
+impl SwitchError {
+    /// What to tell the user, or `None` when the switch is still going fine.
+    pub fn warning(&self, target: &str) -> Option<String> {
+        match self {
+            Self::Rejected(why) => Some(format!("Could not switch to \"{target}\".\n\n{why}")),
+            Self::TimedOut => Some(format!(
+                "Could not join \"{target}\". It may be out of range or need you to sign in."
+            )),
+            // Slow is not failed: the icon keeps showing "connecting" until it is usable.
+            // Unverified was accepted, but the system hides the network name.
+            Self::NotReady | Self::Unverified(_) => None,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Status {
     A,

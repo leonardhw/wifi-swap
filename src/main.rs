@@ -94,21 +94,9 @@ impl App {
 
     fn switched(&mut self, target: String, result: Result<(), SwitchError>) {
         self.switching_to = None;
-        match result {
-            // Unverified means the system accepted it but hides the network name.
-            Ok(()) | Err(SwitchError::Unverified(_)) => self.last_target = Some(target),
-            Err(SwitchError::NotReady) => {
-                report(format!(
-                    "Joined \"{target}\", but it has not given this computer a network address yet."
-                ));
-                self.last_target = Some(target);
-            }
-            Err(SwitchError::TimedOut) => report(format!(
-                "Could not join \"{target}\". It may be out of range or need you to sign in."
-            )),
-            Err(SwitchError::Rejected(why)) => {
-                report(format!("Could not switch to \"{target}\".\n\n{why}"))
-            }
+        match result.err().and_then(|why| why.warning(&target)) {
+            Some(warning) => report(warning),
+            None => self.last_target = Some(target),
         }
         self.redraw();
     }

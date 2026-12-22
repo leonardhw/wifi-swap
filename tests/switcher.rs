@@ -253,3 +253,16 @@ fn waits_until_usable_even_when_the_network_name_is_hidden() {
     assert_eq!(*wifi.checks_left.borrow(), 0);
     assert_eq!(*wifi.connects.borrow(), 1);
 }
+
+#[test]
+fn a_network_that_is_slow_to_become_usable_is_not_a_warning() {
+    assert_eq!(SwitchError::NotReady.warning("Office"), None);
+}
+
+#[test]
+fn a_failed_switch_warns_with_the_network_and_reason() {
+    let refused = SwitchError::Rejected("no radio".into()).warning("Office");
+    assert!(refused.is_some_and(|text| text.contains("Office") && text.contains("no radio")));
+    let timed_out = SwitchError::TimedOut.warning("Office");
+    assert!(timed_out.is_some_and(|text| text.contains("Office")));
+}
