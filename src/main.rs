@@ -35,6 +35,7 @@ enum AppEvent {
 struct Snapshot {
     profiles: Result<Vec<String>, String>,
     current: Result<Option<String>, String>,
+    ready: bool,
 }
 
 impl Snapshot {
@@ -42,6 +43,7 @@ impl Snapshot {
         Self {
             profiles: SystemWifi.profiles(),
             current: SystemWifi.current(),
+            ready: SystemWifi.ready(),
         }
     }
 }
@@ -95,6 +97,12 @@ impl App {
         match result {
             // Unverified means the system accepted it but hides the network name.
             Ok(()) | Err(SwitchError::Unverified(_)) => self.last_target = Some(target),
+            Err(SwitchError::NotReady) => {
+                report(format!(
+                    "Joined \"{target}\", but it has not given this computer a network address yet."
+                ));
+                self.last_target = Some(target);
+            }
             Err(SwitchError::TimedOut) => report(format!(
                 "Could not join \"{target}\". It may be out of range or need you to sign in."
             )),
@@ -154,10 +162,18 @@ impl App {
     fn redraw(&self) {
         let (badge, tooltip) = match (&self.switching_to, self.current()) {
             (Some(target), _) => (Badge::Switching, format!("Switching to {target}...")),
-            (None, Some(name)) => (
-                status(self.config.pair(), Some(name)).into(),
-                format!("Wi-Fi: {name}"),
-            ),
+            (None, Some(name)) => {
+                let ready = self.snapshot.ready;
+                let tooltip = if ready {
+                    format!("Wi-Fi: {name}")
+                } else {
+                    format!("Connecting to {name}...")
+                };
+                (
+                    status(self.config.pair(), Some(name), ready).into(),
+                    tooltip,
+                )
+            }
             (None, None) if self.snapshot.current.is_err() => {
                 (Badge::Other, "Wi-Fi: network name unavailable".into())
             }

@@ -1,7 +1,7 @@
 //! macOS backend: `networksetup` joins with the saved login, CoreWLAN reads
 //! the current network.
 
-use crate::networksetup::{join, preferred_networks, wifi_device};
+use crate::networksetup::{has_address, join, preferred_networks, wifi_device};
 use crate::switcher::Wifi;
 use objc2::rc::Retained;
 use objc2_core_location::{CLAuthorizationStatus, CLLocationManager};
@@ -61,6 +61,15 @@ impl Wifi for SystemWifi {
             },
             JOIN_TRIES,
         )
+    }
+
+    /// If the check itself fails, trust the join rather than wait forever.
+    fn ready(&self) -> bool {
+        let nwi = Command::new("/usr/sbin/scutil").arg("--nwi").output();
+        match (nwi, device()) {
+            (Ok(nwi), Ok(device)) => has_address(&String::from_utf8_lossy(&nwi.stdout), &device),
+            _ => true,
+        }
     }
 }
 

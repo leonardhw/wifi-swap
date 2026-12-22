@@ -1,6 +1,6 @@
 [package]
 name = "wifi-swap"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Swap between two saved Wi-Fi networks from the system tray"
 

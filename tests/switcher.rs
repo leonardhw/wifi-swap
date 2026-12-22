@@ -175,9 +175,81 @@ fn still_connects_once_when_the_current_network_is_unreadable() {
 
 #[test]
 fn status_names_the_slot_in_use() {
-    assert_eq!(status(pair(), Some("Office")), Status::A);
-    assert_eq!(status(pair(), Some("Office-dev")), Status::B);
-    assert_eq!(status(pair(), Some("Home")), Status::Other);
-    assert_eq!(status(None, Some("Office")), Status::Other);
-    assert_eq!(status(pair(), None), Status::Disconnected);
+    assert_eq!(status(pair(), Some("Office"), true), Status::A);
+    assert_eq!(status(pair(), Some("Office-dev"), true), Status::B);
+    assert_eq!(status(pair(), Some("Home"), true), Status::Other);
+    assert_eq!(status(None, Some("Office"), true), Status::Other);
+    assert_eq!(status(pair(), None, true), Status::Disconnected);
+}
+
+#[test]
+fn status_is_connecting_until_the_joined_network_is_usable() {
+    assert_eq!(status(pair(), Some("Office"), false), Status::Connecting);
+    assert_eq!(status(pair(), Some("Home"), false), Status::Connecting);
+    assert_eq!(status(pair(), None, false), Status::Disconnected);
+}
+
+/// Joins at once, but is only usable after `checks_left` more checks.
+struct SlowWifi {
+    checks_left: RefCell<u32>,
+    connects: RefCell<u32>,
+    names_network: bool,
+}
+
+impl SlowWifi {
+    fn new(checks_left: u32, names_network: bool) -> Self {
+        Self {
+            checks_left: RefCell::new(checks_left),
+            connects: RefCell::new(0),
+            names_network,
+        }
+    }
+}
+
+impl Wifi for SlowWifi {
+    fn profiles(&self) -> Result<Vec<String>, String> {
+        Ok(vec![])
+    }
+    fn current(&self) -> Result<Option<String>, String> {
+        if !self.names_network {
+            return Err("location is off".into());
+        }
+        Ok((*self.connects.borrow() > 0).then(|| "Office".into()))
+    }
+    fn connect(&self, _: &str) -> Result<(), String> {
+        *self.connects.borrow_mut() += 1;
+        Ok(())
+    }
+    fn ready(&self) -> bool {
+        let mut left = self.checks_left.borrow_mut();
+        let ready = *left == 0;
+        *left = left.saturating_sub(1);
+        ready
+    }
+}
+
+#[test]
+fn waits_until_the_joined_network_is_usable() {
+    let wifi = SlowWifi::new(2, true);
+    assert_eq!(switch_to(&wifi, "Office", FAST), Ok(()));
+    assert_eq!(*wifi.checks_left.borrow(), 0);
+    assert_eq!(*wifi.connects.borrow(), 1);
+}
+
+#[test]
+fn does_not_rejoin_a_network_that_is_only_slow_to_become_usable() {
+    let wifi = SlowWifi::new(u32::MAX, true);
+    assert_eq!(switch_to(&wifi, "Office", FAST), Err(SwitchError::NotReady));
+    assert_eq!(*wifi.connects.borrow(), 1);
+}
+
+#[test]
+fn waits_until_usable_even_when_the_network_name_is_hidden() {
+    let wifi = SlowWifi::new(2, false);
+    assert_eq!(
+        switch_to(&wifi, "Office", FAST),
+        Err(SwitchError::Unverified("location is off".into()))
+    );
+    assert_eq!(*wifi.checks_left.borrow(), 0);
+    assert_eq!(*wifi.connects.borrow(), 1);
 }

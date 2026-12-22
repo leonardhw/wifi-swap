@@ -9,11 +9,12 @@ A tray app for Windows 10/11 and macOS that swaps between two saved Wi-Fi networ
 | --- | --- |
 | Green A / orange B | On network A / B |
 | Blue dot | On another network |
-| Purple dots | Switching |
+| Purple dots | Switching, or joined but not usable yet (macOS) |
 | Grey X | Not connected |
 
 It only uses networks already saved on the computer, so it never sees passwords. Each
-swap waits until the network is really joined, and retries once if it is not.
+swap waits until the network is really joined, and retries once if it is not. On macOS it
+also waits for a network address before showing A or B.
 
 Settings are in `%APPDATA%\wifi-swap\config.json` on Windows and
 `~/.config/wifi-swap/config.json` on macOS. Restart the app after changing

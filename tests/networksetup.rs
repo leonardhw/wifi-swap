@@ -73,3 +73,38 @@ fn does_not_retry_other_failures() {
     );
     assert_eq!((joins, rescans), (1, 0));
 }
+
+const NWI: &str = "Network information
+
+IPv4 network interface information
+     en0 : flags      : 0x7 (IPv4,IPv6,DNS)
+           address    : 192.0.2.10
+           reach      : 0x00000002 (Reachable)
+
+   REACH : flags 0x00000002 (Reachable)
+
+IPv6 network interface information
+     en7 : flags      : 0x7 (IPv4,IPv6,DNS)
+           address    : 2001:db8::10
+           reach      : 0x00000002 (Reachable)
+
+Network interfaces: en0 en7 en1
+";
+
+#[test]
+fn a_device_with_an_ipv4_or_ipv6_address_is_usable() {
+    assert!(wifi_swap::networksetup::has_address(NWI, "en0"));
+    assert!(wifi_swap::networksetup::has_address(NWI, "en7"));
+}
+
+#[test]
+fn a_device_without_an_address_is_not_usable() {
+    assert!(!wifi_swap::networksetup::has_address(NWI, "en1"));
+    assert!(!wifi_swap::networksetup::has_address("", "en0"));
+}
+
+#[test]
+fn a_self_assigned_address_is_not_usable() {
+    let nwi = NWI.replace("192.0.2.10", "169.254.3.4");
+    assert!(!wifi_swap::networksetup::has_address(&nwi, "en0"));
+}

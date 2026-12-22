@@ -19,6 +19,7 @@ impl From<Status> for Badge {
             Status::A => Badge::A,
             Status::B => Badge::B,
             Status::Other => Badge::Other,
+            Status::Connecting => Badge::Switching,
             Status::Disconnected => Badge::Disconnected,
         }
     }

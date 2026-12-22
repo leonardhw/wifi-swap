@@ -39,3 +39,21 @@ pub fn join(
     }
     Err(output)
 }
+
+/// Whether `scutil --nwi` lists a usable address for the device.
+pub fn has_address(nwi: &str, device: &str) -> bool {
+    let mut current = "";
+    nwi.lines().any(|line| {
+        let Some((key, value)) = line.split_once(" : ") else {
+            return false;
+        };
+        match key.trim() {
+            "address" => current == device && !value.trim().starts_with("169.254."),
+            "reach" => false,
+            name => {
+                current = name;
+                false
+            }
+        }
+    })
+}

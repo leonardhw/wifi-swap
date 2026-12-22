@@ -11,6 +11,11 @@ pub trait Wifi {
     fn current(&self) -> Result<Option<String>, String>;
     /// Request a connection. `Ok` means accepted, not joined.
     fn connect(&self, profile: &str) -> Result<(), String>;
+    /// Whether the joined network can carry traffic yet. Joining comes first;
+    /// the network address follows a moment later.
+    fn ready(&self) -> bool {
+        true
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -37,6 +42,8 @@ pub enum SwitchError {
     Rejected(String),
     /// Accepted, but the network was never joined.
     TimedOut,
+    /// Joined, but no network address arrived.
+    NotReady,
     /// Accepted, but the system won't say which network is in use.
     Unverified(String),
 }
@@ -46,12 +53,15 @@ pub enum Status {
     A,
     B,
     Other,
+    /// Joined, but not usable yet.
+    Connecting,
     Disconnected,
 }
 
-pub fn status(pair: Option<(&str, &str)>, current: Option<&str>) -> Status {
+pub fn status(pair: Option<(&str, &str)>, current: Option<&str>, ready: bool) -> Status {
     match (pair, current) {
         (_, None) => Status::Disconnected,
+        _ if !ready => Status::Connecting,
         (Some((a, _)), Some(now)) if now == a => Status::A,
         (Some((_, b)), Some(now)) if now == b => Status::B,
         _ => Status::Other,
@@ -63,7 +73,8 @@ pub fn next_target<'a>(pair: Option<(&'a str, &'a str)>, current: Option<&str>) 
     pair.map(|(a, b)| if current == Some(a) { b } else { a })
 }
 
-/// Connect to `target` and wait until it is really joined, retrying if needed.
+/// Connect to `target` and wait until it is joined and usable, retrying the
+/// join if needed.
 pub fn switch_to(wifi: &dyn Wifi, target: &str, policy: Policy) -> Result<(), SwitchError> {
     let joined = || wifi.current().map(|now| now.as_deref() == Some(target));
     if joined() == Ok(true) {
@@ -76,15 +87,27 @@ pub fn switch_to(wifi: &dyn Wifi, target: &str, policy: Policy) -> Result<(), Sw
             sleep(policy.poll_interval);
             continue;
         }
-        last_error = SwitchError::TimedOut;
+        let mut on_target = false;
         for _ in 0..policy.polls_per_attempt {
             sleep(policy.poll_interval);
-            match joined() {
-                Ok(true) => return Ok(()),
-                Ok(false) => {}
-                Err(why) => return Err(SwitchError::Unverified(why)),
+            let result = match joined() {
+                Ok(true) => Ok(()),
+                Ok(false) => {
+                    on_target = false;
+                    continue;
+                }
+                Err(why) => Err(SwitchError::Unverified(why)),
+            };
+            if wifi.ready() {
+                return result;
             }
+            on_target = true;
         }
+        // Joining again would only restart the wait for an address.
+        if on_target {
+            return Err(SwitchError::NotReady);
+        }
+        last_error = SwitchError::TimedOut;
     }
     Err(last_error)
 }
