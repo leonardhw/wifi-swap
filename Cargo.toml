@@ -1,0 +1,30 @@
+[package]
+name = "wifi-swap"
+version = "0.1.0"
+edition = "2024"
+description = "Swap between two saved Wi-Fi networks from the system tray"
+
+[dependencies]
+auto-launch = "0.6.1"
+global-hotkey = "0.11.0"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+tao = "0.38.0"
+tray-icon = "0.28.0"
+
+[target."cfg(windows)".dependencies]
+windows = { version = "0.101.0", features = [
+    "Networking_Connectivity",
+    "Win32_Foundation",
+    "Win32_NetworkManagement_Ndis",
+    "Win32_NetworkManagement_WiFi",
+    "Win32_Security",
+    "Win32_System_Threading",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
