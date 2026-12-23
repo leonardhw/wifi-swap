@@ -1,8 +1,10 @@
-//! Tray icons, drawn in code: a coloured disc with a white glyph.
+//! Tray icons: coloured tiles with a white glyph, rendered from `assets/*.svg`.
 
 use crate::switcher::Status;
+use std::io::Cursor;
 
-pub const SIZE: u32 = 32;
+/// Windows draws tray icons at 32 px or less; macOS wants 64 px for retina.
+pub const SIZE: u32 = if cfg!(windows) { 32 } else { 64 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Badge {
@@ -25,67 +27,31 @@ impl From<Status> for Badge {
     }
 }
 
-type Glyph = [&'static str; 7];
-
-fn design(badge: Badge) -> ([u8; 3], Glyph) {
-    match badge {
-        Badge::A => (
-            [22, 130, 80],
-            [
-                " ### ", "#   #", "#   #", "#####", "#   #", "#   #", "#   #",
-            ],
-        ),
-        Badge::B => (
-            [200, 85, 10],
-            [
-                "#### ", "#   #", "#   #", "#### ", "#   #", "#   #", "#### ",
-            ],
-        ),
-        Badge::Other => (
-            [35, 105, 200],
-            [
-                "     ", "     ", " ### ", " ### ", " ### ", "     ", "     ",
-            ],
-        ),
-        Badge::Switching => (
-            [120, 80, 180],
-            [
-                "     ", "     ", "     ", "# # #", "     ", "     ", "     ",
-            ],
-        ),
-        Badge::Disconnected => (
-            [110, 110, 110],
-            [
-                "     ", "#   #", " # # ", "  #  ", " # # ", "#   #", "     ",
-            ],
-        ),
-    }
+macro_rules! tray_png {
+    ($state:literal) => {{
+        #[cfg(windows)]
+        let png = include_bytes!(concat!("../assets/tray-", $state, "-32.png"));
+        #[cfg(not(windows))]
+        let png = include_bytes!(concat!("../assets/tray-", $state, "-64.png"));
+        png
+    }};
 }
 
 pub fn rgba(badge: Badge) -> Vec<u8> {
-    const SCALE: u32 = 3;
-    const LEFT: u32 = (SIZE - 5 * SCALE) / 2;
-    const TOP: u32 = (SIZE - 7 * SCALE) / 2;
+    let png: &[u8] = match badge {
+        Badge::A => tray_png!("a"),
+        Badge::B => tray_png!("b"),
+        Badge::Other => tray_png!("other"),
+        Badge::Switching => tray_png!("switching"),
+        Badge::Disconnected => tray_png!("disconnected"),
+    };
+    decode(png).expect("built-in icon is a valid PNG")
+}
 
-    let ([r, g, b], glyph) = design(badge);
-    let radius = SIZE as f32 / 2.0;
-    let mut pixels = Vec::with_capacity((SIZE * SIZE * 4) as usize);
-    for y in 0..SIZE {
-        for x in 0..SIZE {
-            let in_glyph = x >= LEFT
-                && y >= TOP
-                && glyph
-                    .get(((y - TOP) / SCALE) as usize)
-                    .and_then(|row| row.as_bytes().get(((x - LEFT) / SCALE) as usize))
-                    == Some(&b'#');
-            if in_glyph {
-                pixels.extend([255; 4]);
-            } else {
-                let (dx, dy) = (x as f32 + 0.5 - radius, y as f32 + 0.5 - radius);
-                let coverage = (radius - dx.hypot(dy) + 0.5).clamp(0.0, 1.0);
-                pixels.extend([r, g, b, (coverage * 255.0) as u8]);
-            }
-        }
-    }
-    pixels
+/// The assets are all 8-bit RGBA, so no conversion is needed.
+fn decode(png: &[u8]) -> Result<Vec<u8>, png::DecodingError> {
+    let mut reader = png::Decoder::new(Cursor::new(png)).read_info()?;
+    let mut pixels = vec![0; (SIZE * SIZE * 4) as usize];
+    reader.next_frame(&mut pixels)?;
+    Ok(pixels)
 }
