@@ -17,6 +17,8 @@ mkdir -p "$app/Contents/MacOS" dist
 lipo -create -output "$app/Contents/MacOS/wifi-swap" \
     target/aarch64-apple-darwin/release/wifi-swap \
     target/x86_64-apple-darwin/release/wifi-swap
+mkdir -p "$app/Contents/Resources"
+cp assets/app.icns "$app/Contents/Resources/"
 sed "s/VERSION/$version/" packaging/macos/Info.plist > "$app/Contents/Info.plist"
 plutil -lint "$app/Contents/Info.plist"
 # Ad-hoc signature: enough to run, but not trusted by Gatekeeper.
