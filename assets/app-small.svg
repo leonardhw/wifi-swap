@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- app.svg for 16 and 24 px: the swap arrows alone, as large as they fit. -->
+  <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#4f46e5"/>
+    <stop offset="1" stop-color="#2563eb"/>
+  </linearGradient>
+  <rect x="0.5" y="0.5" width="31" height="31" rx="7" fill="url(#tile)"/>
+  <path fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"
+        d="M7 10H25M20 5L25 10L20 15M25 22H7M12 17L7 22L12 27"/>
+</svg>

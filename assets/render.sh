@@ -19,14 +19,20 @@ done
 
 iconset="$tmp/app.iconset"
 mkdir "$iconset"
-for px in 16 32 128 256 512; do
+# The smallest sizes use app-small.svg; the full design smudges there.
+render app-small 16 "$iconset/icon_16x16.png"
+render app 32 "$iconset/icon_16x16@2x.png"
+for px in 32 128 256 512; do
     render app "$px" "$iconset/icon_${px}x$px.png"
     render app $((px * 2)) "$iconset/icon_${px}x$px@2x.png"
 done
 iconutil -c icns -o app.icns "$iconset"
 
 # An .ico is a small directory followed by the PNGs themselves.
-for px in 16 24 32 48 64 256; do
+for px in 16 24; do
+    render app-small "$px" "$tmp/$px.png"
+done
+for px in 32 48 64 256; do
     render app "$px" "$tmp/$px.png"
 done
 node - "$tmp" <<'JS'
