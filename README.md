@@ -70,7 +70,8 @@ one, run `assets/render.sh` (macOS and Node.js).
 2. Optionally run the **Release** workflow by hand. It builds the downloads but
    does not publish them.
 3. Tag that commit `v<version>` and push the tag. The workflow publishes the
-   Windows zip, the macOS DMG and their checksums.
+   Windows zip, then adds the macOS DMG once a Mac runner has built it. If none
+   is available, rerun the failed job later.
 
 ## Licence
 

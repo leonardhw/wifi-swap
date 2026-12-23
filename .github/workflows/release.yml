@@ -70,22 +70,36 @@ jobs:
           path: dist/*.dmg
           if-no-files-found: error
 
+  # Does not wait for macOS: hosted Mac runners can be unavailable.
   publish:
-    needs: [windows, macos]
+    needs: windows
     if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
+          name: windows
           path: dist
-          merge-multiple: true
-      - run: (cd dist && sha256sum -- *.zip *.dmg > SHA256SUMS.txt)
-      - run: gh release create "$TAG" dist/* --verify-tag --generate-notes
+      - run: gh release create "$TAG" dist/*.zip --verify-tag --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+
+  publish-macos:
+    needs: [publish, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: macos
+          path: dist
+      - run: gh release upload "$TAG" dist/*.dmg --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
