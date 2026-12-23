@@ -47,7 +47,7 @@ jobs:
         run: |
           New-Item -ItemType Directory dist | Out-Null
           Compress-Archive -DestinationPath "dist/wifi-swap-$env:VERSION-windows-x64.zip" `
-            -Path target/x86_64-pc-windows-msvc/release/wifi-swap.exe, README.md, LICENSE
+            -Path target/x86_64-pc-windows-msvc/release/wifi-swap.exe, LICENSE
       - uses: actions/upload-artifact@v7
         with:
           name: windows
