@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#4f46e5"/>
+    <stop offset="1" stop-color="#2563eb"/>
+  </linearGradient>
+  <rect x="100" y="100" width="824" height="824" rx="181" fill="url(#tile)"/>
+  <!-- Wi-Fi fan -->
+  <circle cx="512" cy="490" r="48" fill="#fff"/>
+  <path fill="none" stroke="#fff" stroke-width="68" stroke-linecap="round"
+        d="M420 398A130 130 0 0 1 604 398M328 306A260 260 0 0 1 696 306"/>
+  <!-- Swap arrows -->
+  <path fill="none" stroke="#fff" stroke-width="60" stroke-linecap="round" stroke-linejoin="round"
+        d="M332 640H688M636 592L688 640L636 688M692 764H336M388 716L336 764L388 812"/>
+</svg>
