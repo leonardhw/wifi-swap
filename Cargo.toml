@@ -3,6 +3,10 @@ name = "wifi-swap"
 version = "0.1.2"
 edition = "2024"
 description = "Swap between two saved Wi-Fi networks from the system tray"
+license = "MIT"
+repository = "https://github.com/leonardhw/wifi-swap"
+readme = "README.md"
+publish = false
 
 [dependencies]
 auto-launch = "0.6.1"
